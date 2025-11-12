@@ -6,12 +6,10 @@ import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Document(collection = "users")
 public class User {
@@ -44,20 +42,9 @@ public class User {
     @Field("created_at")
     private LocalDateTime createdAt;
 
-    // One-to-One relationship with Wallet (stored as reference)
-    @DBRef
-    @Field("wallet")
-    private Wallet wallet;
-
-    // One-to-Many relationship with Bank/FundingSource (stored as references)
-    @DBRef
-    @Field("funding_sources")
-    private List<FundingSource> fundingSources;
-
-    // One-to-Many relationship with SecurityLogs (stored as references)
-    @DBRef
-    @Field("security_logs")
-    private List<SecurityLog> securityLogs;
+    // One-to-One relationship with Wallet (stored as ID)
+    @Field("wallet_id")
+    private String walletId;
 
     // Constructors
     public User() {
@@ -119,27 +106,11 @@ public class User {
         this.createdAt = createdAt;
     }
 
-    public Wallet getWallet() {
-        return wallet;
+    public String getWalletId() {
+        return walletId;
     }
 
-    public void setWallet(Wallet wallet) {
-        this.wallet = wallet;
-    }
-
-    public List<FundingSource> getFundingSources() {
-        return fundingSources;
-    }
-
-    public void setFundingSources(List<FundingSource> fundingSources) {
-        this.fundingSources = fundingSources;
-    }
-
-    public List<SecurityLog> getSecurityLogs() {
-        return securityLogs;
-    }
-
-    public void setSecurityLogs(List<SecurityLog> securityLogs) {
-        this.securityLogs = securityLogs;
+    public void setWalletId(String walletId) {
+        this.walletId = walletId;
     }
 }

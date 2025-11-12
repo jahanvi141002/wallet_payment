@@ -63,6 +63,14 @@ Content-Type: application/json
 POST /api/transactions/credit
 Content-Type: application/json
 
+{
+  "walletId": "{walletId}",
+  "amount": 1000.00,
+  "paymentType": "UPI",
+  "referenceId": "REF123456",
+  "narration": "Adding money to wallet",
+  "sourceId": "{fundingSourceId}" // Optional
+}
 ```
 
 **Note:** Tax/GST (18%) is automatically calculated and stored in the transaction.

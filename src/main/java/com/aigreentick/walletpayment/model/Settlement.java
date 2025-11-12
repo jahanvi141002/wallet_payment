@@ -4,7 +4,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -19,9 +18,8 @@ public class Settlement {
     private String settlementId;
 
     @NotNull
-    @DBRef
     @Field("merchant_id")
-    private Merchant merchant;
+    private String merchantId;
 
     @NotNull
     @DecimalMin(value = "0.0", inclusive = true)
@@ -63,9 +61,9 @@ public class Settlement {
     public Settlement() {
     }
 
-    public Settlement(Merchant merchant, BigDecimal totalAmount, Integer transactionCount,
+    public Settlement(String merchantId, BigDecimal totalAmount, Integer transactionCount,
                      LocalDate settlementDate, String status) {
-        this.merchant = merchant;
+        this.merchantId = merchantId;
         this.totalAmount = totalAmount;
         this.transactionCount = transactionCount;
         this.settlementDate = settlementDate;
@@ -81,12 +79,12 @@ public class Settlement {
         this.settlementId = settlementId;
     }
 
-    public Merchant getMerchant() {
-        return merchant;
+    public String getMerchantId() {
+        return merchantId;
     }
 
-    public void setMerchant(Merchant merchant) {
-        this.merchant = merchant;
+    public void setMerchantId(String merchantId) {
+        this.merchantId = merchantId;
     }
 
     public BigDecimal getTotalAmount() {

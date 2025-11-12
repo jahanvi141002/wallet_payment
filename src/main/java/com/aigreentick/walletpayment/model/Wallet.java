@@ -4,13 +4,11 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Document(collection = "wallets")
 public class Wallet {
@@ -19,9 +17,8 @@ public class Wallet {
     private String walletId;
 
     @NotNull
-    @DBRef
     @Field("user_id")
-    private User user;
+    private String userId;
 
     @NotNull
     @DecimalMin(value = "0.0", inclusive = true)
@@ -38,11 +35,6 @@ public class Wallet {
     @Field("created_at")
     private LocalDateTime createdAt;
 
-    // One-to-Many relationship with Transactions (stored as references)
-    @DBRef
-    @Field("transactions")
-    private List<Transaction> transactions;
-
     // Constructors
     public Wallet() {
         if (balance == null) {
@@ -50,8 +42,8 @@ public class Wallet {
         }
     }
 
-    public Wallet(User user, BigDecimal balance, String walletType, String status) {
-        this.user = user;
+    public Wallet(String userId, BigDecimal balance, String walletType, String status) {
+        this.userId = userId;
         this.balance = balance != null ? balance : BigDecimal.ZERO;
         this.walletType = walletType;
         this.status = status;
@@ -66,12 +58,12 @@ public class Wallet {
         this.walletId = walletId;
     }
 
-    public User getUser() {
-        return user;
+    public String getUserId() {
+        return userId;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public BigDecimal getBalance() {
@@ -104,13 +96,5 @@ public class Wallet {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public List<Transaction> getTransactions() {
-        return transactions;
-    }
-
-    public void setTransactions(List<Transaction> transactions) {
-        this.transactions = transactions;
     }
 }

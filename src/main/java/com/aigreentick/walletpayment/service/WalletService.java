@@ -32,27 +32,34 @@ public class WalletService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + user.getUserId()));
         
         // Check if wallet already exists
-        if (walletRepository.existsByUser(dbUser)) {
+        if (walletRepository.existsByUserId(user.getUserId())) {
             throw new DuplicateResourceException("Wallet already exists for user: " + user.getUserId());
         }
 
         Wallet wallet = new Wallet();
-        wallet.setUser(dbUser);
+        wallet.setUserId(user.getUserId());
         wallet.setBalance(BigDecimal.ZERO);
         wallet.setWalletType("SEMI_CLOSED"); // Default wallet type
         wallet.setStatus("ACTIVE");
 
-        return walletRepository.save(wallet);
+        Wallet savedWallet = walletRepository.save(wallet);
+        
+        // Update user with wallet ID
+        dbUser.setWalletId(savedWallet.getWalletId());
+        userRepository.save(dbUser);
+
+        return savedWallet;
     }
 
     /**
      * Get wallet by user ID
      */
     public Wallet getWalletByUserId(String userId) {
-        User user = userRepository.findById(userId)
+        // Verify user exists
+        userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
         
-        return walletRepository.findByUser(user)
+        return walletRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet not found for user id: " + userId));
     }
 

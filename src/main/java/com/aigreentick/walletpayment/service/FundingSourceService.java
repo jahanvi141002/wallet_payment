@@ -2,7 +2,6 @@ package com.aigreentick.walletpayment.service;
 
 import com.aigreentick.walletpayment.exception.ResourceNotFoundException;
 import com.aigreentick.walletpayment.model.FundingSource;
-import com.aigreentick.walletpayment.model.User;
 import com.aigreentick.walletpayment.repository.FundingSourceRepository;
 import com.aigreentick.walletpayment.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,10 +24,10 @@ public class FundingSourceService {
      */
     @Transactional
     public FundingSource addFundingSource(String userId, FundingSource fundingSource) {
-        User user = userRepository.findById(userId)
+        userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        fundingSource.setUser(user);
+        fundingSource.setUserId(userId);
         
         // Set default status if not provided
         if (fundingSource.getStatus() == null || fundingSource.getStatus().isEmpty()) {
@@ -50,18 +49,18 @@ public class FundingSourceService {
      * Get all funding sources for a user
      */
     public List<FundingSource> getFundingSourcesByUserId(String userId) {
-        User user = userRepository.findById(userId)
+        userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
-        return fundingSourceRepository.findByUser(user);
+        return fundingSourceRepository.findByUserId(userId);
     }
 
     /**
      * Get active funding sources for a user
      */
     public List<FundingSource> getActiveFundingSourcesByUserId(String userId) {
-        User user = userRepository.findById(userId)
+        userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
-        return fundingSourceRepository.findByUserAndStatus(user, "ACTIVE");
+        return fundingSourceRepository.findByUserIdAndStatus(userId, "ACTIVE");
     }
 
     /**

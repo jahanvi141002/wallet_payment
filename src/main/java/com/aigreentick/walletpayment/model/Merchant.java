@@ -5,12 +5,10 @@ import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Document(collection = "merchants")
 public class Merchant {
@@ -42,16 +40,6 @@ public class Merchant {
     @CreatedDate
     @Field("created_at")
     private LocalDateTime createdAt;
-
-    // One-to-Many relationship with Transactions (stored as references)
-    @DBRef
-    @Field("transactions")
-    private List<Transaction> transactions;
-
-    // One-to-Many relationship with Settlements (stored as references)
-    @DBRef
-    @Field("settlements")
-    private List<Settlement> settlements;
 
     // Constructors
     public Merchant() {
@@ -120,21 +108,5 @@ public class Merchant {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public List<Transaction> getTransactions() {
-        return transactions;
-    }
-
-    public void setTransactions(List<Transaction> transactions) {
-        this.transactions = transactions;
-    }
-
-    public List<Settlement> getSettlements() {
-        return settlements;
-    }
-
-    public void setSettlements(List<Settlement> settlements) {
-        this.settlements = settlements;
     }
 }

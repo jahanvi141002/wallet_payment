@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -19,13 +18,11 @@ public class Transaction {
     private String transactionId;
 
     @NotNull
-    @DBRef
     @Field("wallet_id")
-    private Wallet wallet;
+    private String walletId;
 
-    @DBRef
     @Field("merchant_id")
-    private Merchant merchant; // nullable if peer transfer
+    private String merchantId; // nullable if peer transfer
 
     @NotNull
     @Field("transaction_type")
@@ -67,9 +64,8 @@ public class Transaction {
     @Field("taxable_amount")
     private BigDecimal taxableAmount; // Amount before tax
 
-    @DBRef
     @Field("source_id")
-    private FundingSource source; // if external funding
+    private String sourceId; // if external funding
 
     @CreatedDate
     @Field("created_at")
@@ -79,10 +75,10 @@ public class Transaction {
     public Transaction() {
     }
 
-    public Transaction(Wallet wallet, Merchant merchant, String transactionType, String paymentType,
+    public Transaction(String walletId, String merchantId, String transactionType, String paymentType,
                       BigDecimal amount, String currency, String status) {
-        this.wallet = wallet;
-        this.merchant = merchant;
+        this.walletId = walletId;
+        this.merchantId = merchantId;
         this.transactionType = transactionType;
         this.paymentType = paymentType;
         this.amount = amount;
@@ -99,20 +95,20 @@ public class Transaction {
         this.transactionId = transactionId;
     }
 
-    public Wallet getWallet() {
-        return wallet;
+    public String getWalletId() {
+        return walletId;
     }
 
-    public void setWallet(Wallet wallet) {
-        this.wallet = wallet;
+    public void setWalletId(String walletId) {
+        this.walletId = walletId;
     }
 
-    public Merchant getMerchant() {
-        return merchant;
+    public String getMerchantId() {
+        return merchantId;
     }
 
-    public void setMerchant(Merchant merchant) {
-        this.merchant = merchant;
+    public void setMerchantId(String merchantId) {
+        this.merchantId = merchantId;
     }
 
     public String getTransactionType() {
@@ -203,12 +199,12 @@ public class Transaction {
         this.taxableAmount = taxableAmount;
     }
 
-    public FundingSource getSource() {
-        return source;
+    public String getSourceId() {
+        return sourceId;
     }
 
-    public void setSource(FundingSource source) {
-        this.source = source;
+    public void setSourceId(String sourceId) {
+        this.sourceId = sourceId;
     }
 
     public LocalDateTime getCreatedAt() {

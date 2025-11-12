@@ -40,7 +40,7 @@ public class TransactionService {
                                          String referenceId, String narration, String sourceId) {
         Wallet wallet = walletService.getWalletById(walletId);
 
-        if (!walletService.isWalletActive(wallet.getUser().getUserId())) {
+        if (!walletService.isWalletActive(wallet.getUserId())) {
             throw new InvalidTransactionException("Wallet is not active");
         }
 
@@ -51,7 +51,7 @@ public class TransactionService {
         BigDecimal taxAmount = taxCalculation[2];
 
         Transaction transaction = new Transaction();
-        transaction.setWallet(wallet);
+        transaction.setWalletId(walletId);
         transaction.setTransactionType("CREDIT");
         transaction.setPaymentType(paymentType);
         transaction.setAmount(amount);
@@ -65,7 +65,7 @@ public class TransactionService {
         transaction.setGstRate(DEFAULT_GST_RATE);
 
         if (sourceId != null) {
-            transaction.setSource(fundingSourceService.getFundingSourceById(sourceId));
+            transaction.setSourceId(sourceId);
         }
 
         // Credit amount to wallet
@@ -83,7 +83,7 @@ public class TransactionService {
         Wallet wallet = walletService.getWalletById(walletId);
         Merchant merchant = merchantService.getMerchantById(merchantId);
 
-        if (!walletService.isWalletActive(wallet.getUser().getUserId())) {
+        if (!walletService.isWalletActive(wallet.getUserId())) {
             throw new InvalidTransactionException("Wallet is not active");
         }
 
@@ -99,8 +99,8 @@ public class TransactionService {
         BigDecimal taxAmount = taxCalculation[2];
 
         Transaction transaction = new Transaction();
-        transaction.setWallet(wallet);
-        transaction.setMerchant(merchant);
+        transaction.setWalletId(walletId);
+        transaction.setMerchantId(merchantId);
         transaction.setTransactionType("DEBIT");
         transaction.setPaymentType(paymentType);
         transaction.setAmount(amount);
@@ -134,13 +134,13 @@ public class TransactionService {
             throw new InvalidTransactionException("Refund can only be processed for successful transactions");
         }
 
-        Wallet wallet = originalTransaction.getWallet();
-        Merchant merchant = originalTransaction.getMerchant();
+        String walletId = originalTransaction.getWalletId();
+        String merchantId = originalTransaction.getMerchantId();
         BigDecimal refundAmount = originalTransaction.getAmount();
 
         Transaction refundTransaction = new Transaction();
-        refundTransaction.setWallet(wallet);
-        refundTransaction.setMerchant(merchant);
+        refundTransaction.setWalletId(walletId);
+        refundTransaction.setMerchantId(merchantId);
         refundTransaction.setTransactionType("REFUND");
         refundTransaction.setPaymentType(originalTransaction.getPaymentType());
         refundTransaction.setAmount(refundAmount);
@@ -154,7 +154,7 @@ public class TransactionService {
         refundTransaction.setGstRate(originalTransaction.getGstRate());
 
         // Credit amount back to wallet
-        walletService.creditAmount(wallet.getWalletId(), refundAmount);
+        walletService.creditAmount(walletId, refundAmount);
 
         return transactionRepository.save(refundTransaction);
     }
@@ -172,11 +172,11 @@ public class TransactionService {
             throw new InvalidTransactionException("Cannot transfer to the same wallet");
         }
 
-        if (!walletService.isWalletActive(fromWallet.getUser().getUserId())) {
+        if (!walletService.isWalletActive(fromWallet.getUserId())) {
             throw new InvalidTransactionException("Source wallet is not active");
         }
 
-        if (!walletService.isWalletActive(toWallet.getUser().getUserId())) {
+        if (!walletService.isWalletActive(toWallet.getUserId())) {
             throw new InvalidTransactionException("Destination wallet is not active");
         }
 
@@ -193,7 +193,7 @@ public class TransactionService {
 
         // Create debit transaction for sender
         Transaction debitTransaction = new Transaction();
-        debitTransaction.setWallet(fromWallet);
+        debitTransaction.setWalletId(fromWalletId);
         debitTransaction.setTransactionType("TRANSFER");
         debitTransaction.setPaymentType(paymentType);
         debitTransaction.setAmount(amount);
@@ -208,7 +208,7 @@ public class TransactionService {
 
         // Create credit transaction for receiver
         Transaction creditTransaction = new Transaction();
-        creditTransaction.setWallet(toWallet);
+        creditTransaction.setWalletId(toWalletId);
         creditTransaction.setTransactionType("TRANSFER");
         creditTransaction.setPaymentType(paymentType);
         creditTransaction.setAmount(amount);
@@ -261,24 +261,24 @@ public class TransactionService {
      * Get all transactions for a wallet
      */
     public List<Transaction> getTransactionsByWalletId(String walletId) {
-        Wallet wallet = walletService.getWalletById(walletId);
-        return transactionRepository.findByWallet(wallet);
+        walletService.getWalletById(walletId); // Verify wallet exists
+        return transactionRepository.findByWalletId(walletId);
     }
 
     /**
      * Get all transactions for a merchant
      */
     public List<Transaction> getTransactionsByMerchantId(String merchantId) {
-        Merchant merchant = merchantService.getMerchantById(merchantId);
-        return transactionRepository.findByMerchant(merchant);
+        merchantService.getMerchantById(merchantId); // Verify merchant exists
+        return transactionRepository.findByMerchantId(merchantId);
     }
 
     /**
      * Get transactions by status
      */
     public List<Transaction> getTransactionsByWalletIdAndStatus(String walletId, String status) {
-        Wallet wallet = walletService.getWalletById(walletId);
-        return transactionRepository.findByWalletAndStatus(wallet, status);
+        walletService.getWalletById(walletId); // Verify wallet exists
+        return transactionRepository.findByWalletIdAndStatus(walletId, status);
     }
 
     /**

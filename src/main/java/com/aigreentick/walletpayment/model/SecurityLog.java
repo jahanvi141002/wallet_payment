@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -17,9 +16,8 @@ public class SecurityLog {
     private String logId;
 
     @NotNull
-    @DBRef
     @Field("user_id")
-    private User user;
+    private String userId;
 
     @Size(max = 255)
     @Field("device_id")
@@ -45,8 +43,8 @@ public class SecurityLog {
     public SecurityLog() {
     }
 
-    public SecurityLog(User user, String deviceId, String ipAddress, String actionType, String status) {
-        this.user = user;
+    public SecurityLog(String userId, String deviceId, String ipAddress, String actionType, String status) {
+        this.userId = userId;
         this.deviceId = deviceId;
         this.ipAddress = ipAddress;
         this.actionType = actionType;
@@ -62,12 +60,12 @@ public class SecurityLog {
         this.logId = logId;
     }
 
-    public User getUser() {
-        return user;
+    public String getUserId() {
+        return userId;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public String getDeviceId() {

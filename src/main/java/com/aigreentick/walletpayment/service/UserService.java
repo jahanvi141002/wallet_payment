@@ -45,7 +45,9 @@ public class UserService {
         // Create wallet for the user
         walletService.createWallet(savedUser);
 
-        return savedUser;
+        // Refresh user to get the updated walletId
+        return userRepository.findById(savedUser.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + savedUser.getUserId()));
     }
 
     /**

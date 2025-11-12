@@ -3,7 +3,6 @@ package com.aigreentick.walletpayment.service;
 import com.aigreentick.walletpayment.exception.DuplicateResourceException;
 import com.aigreentick.walletpayment.exception.InvalidTransactionException;
 import com.aigreentick.walletpayment.exception.ResourceNotFoundException;
-import com.aigreentick.walletpayment.model.Merchant;
 import com.aigreentick.walletpayment.model.Settlement;
 import com.aigreentick.walletpayment.model.Transaction;
 import com.aigreentick.walletpayment.repository.SettlementRepository;
@@ -32,43 +31,76 @@ public class SettlementService {
      */
     @Transactional
     public Settlement createSettlement(String merchantId, LocalDate settlementDate) {
-        Merchant merchant = merchantService.getMerchantById(merchantId);
+        merchantService.getMerchantById(merchantId); // Verify merchant exists
 
         // Check if settlement already exists for this date
-        if (settlementRepository.findByMerchantAndSettlementDate(merchant, settlementDate).isPresent()) {
+        if (settlementRepository.findByMerchantIdAndSettlementDate(merchantId, settlementDate).isPresent()) {
             throw new DuplicateResourceException("Settlement already exists for merchant " + merchantId + " on date " + settlementDate);
         }
 
         // Get all successful transactions for the merchant on this date
         List<Transaction> transactions = transactionService.getTransactionsByMerchantId(merchantId);
         
-        // Filter transactions for the settlement date and successful status
+        // Filter transactions for the settlement date, successful status, and include both DEBIT and REFUND
+        // DEBIT transactions add to settlement, REFUND transactions subtract from settlement
         List<Transaction> eligibleTransactions = transactions.stream()
                 .filter(t -> t.getCreatedAt().toLocalDate().equals(settlementDate))
                 .filter(t -> "SUCCESS".equals(t.getStatus()))
-                .filter(t -> "DEBIT".equals(t.getTransactionType()))
+                .filter(t -> "DEBIT".equals(t.getTransactionType()) || "REFUND".equals(t.getTransactionType()))
                 .toList();
 
         if (eligibleTransactions.isEmpty()) {
             throw new InvalidTransactionException("No eligible transactions found for settlement");
         }
 
-        // Calculate totals
-        BigDecimal totalAmount = eligibleTransactions.stream()
+        // Separate DEBIT and REFUND transactions
+        List<Transaction> debitTransactions = eligibleTransactions.stream()
+                .filter(t -> "DEBIT".equals(t.getTransactionType()))
+                .toList();
+        
+        List<Transaction> refundTransactions = eligibleTransactions.stream()
+                .filter(t -> "REFUND".equals(t.getTransactionType()))
+                .toList();
+
+        // Calculate totals from DEBIT transactions (add to settlement)
+        BigDecimal totalDebitAmount = debitTransactions.stream()
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalTaxableAmount = eligibleTransactions.stream()
+        BigDecimal totalDebitTaxableAmount = debitTransactions.stream()
                 .map(t -> t.getTaxableAmount() != null ? t.getTaxableAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalGstAmount = eligibleTransactions.stream()
+        BigDecimal totalDebitGstAmount = debitTransactions.stream()
                 .map(t -> t.getGstAmount() != null ? t.getGstAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalTaxAmount = eligibleTransactions.stream()
+        BigDecimal totalDebitTaxAmount = debitTransactions.stream()
                 .map(t -> t.getTaxAmount() != null ? t.getTaxAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Calculate totals from REFUND transactions (subtract from settlement)
+        BigDecimal totalRefundAmount = refundTransactions.stream()
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalRefundTaxableAmount = refundTransactions.stream()
+                .map(t -> t.getTaxableAmount() != null ? t.getTaxableAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalRefundGstAmount = refundTransactions.stream()
+                .map(t -> t.getGstAmount() != null ? t.getGstAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalRefundTaxAmount = refundTransactions.stream()
+                .map(t -> t.getTaxAmount() != null ? t.getTaxAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Net totals (DEBIT - REFUND)
+        BigDecimal totalAmount = totalDebitAmount.subtract(totalRefundAmount);
+        BigDecimal totalTaxableAmount = totalDebitTaxableAmount.subtract(totalRefundTaxableAmount);
+        BigDecimal totalGstAmount = totalDebitGstAmount.subtract(totalRefundGstAmount);
+        BigDecimal totalTaxAmount = totalDebitTaxAmount.subtract(totalRefundTaxAmount);
 
         // Net settlement amount (after deducting tax/GST if applicable)
         // In some cases, merchant receives the full amount, tax is separate
@@ -76,7 +108,7 @@ public class SettlementService {
         BigDecimal netSettlementAmount = totalAmount.subtract(totalTaxAmount);
 
         Settlement settlement = new Settlement();
-        settlement.setMerchant(merchant);
+        settlement.setMerchantId(merchantId);
         settlement.setTotalAmount(totalAmount);
         settlement.setTransactionCount(eligibleTransactions.size());
         settlement.setSettlementDate(settlementDate);
@@ -129,24 +161,24 @@ public class SettlementService {
      * Get all settlements for a merchant
      */
     public List<Settlement> getSettlementsByMerchantId(String merchantId) {
-        Merchant merchant = merchantService.getMerchantById(merchantId);
-        return settlementRepository.findByMerchant(merchant);
+        merchantService.getMerchantById(merchantId); // Verify merchant exists
+        return settlementRepository.findByMerchantId(merchantId);
     }
 
     /**
      * Get settlements by status
      */
     public List<Settlement> getSettlementsByMerchantIdAndStatus(String merchantId, String status) {
-        Merchant merchant = merchantService.getMerchantById(merchantId);
-        return settlementRepository.findByMerchantAndStatus(merchant, status);
+        merchantService.getMerchantById(merchantId); // Verify merchant exists
+        return settlementRepository.findByMerchantIdAndStatus(merchantId, status);
     }
 
     /**
      * Get pending settlements
      */
     public List<Settlement> getPendingSettlements(String merchantId) {
-        Merchant merchant = merchantService.getMerchantById(merchantId);
-        return settlementRepository.findByMerchantAndStatus(merchant, "PENDING");
+        merchantService.getMerchantById(merchantId); // Verify merchant exists
+        return settlementRepository.findByMerchantIdAndStatus(merchantId, "PENDING");
     }
 }
 

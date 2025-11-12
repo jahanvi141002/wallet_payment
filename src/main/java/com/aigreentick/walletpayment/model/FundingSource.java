@@ -5,12 +5,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Document(collection = "funding_sources")
 public class FundingSource {
@@ -19,9 +17,8 @@ public class FundingSource {
     private String sourceId;
 
     @NotNull
-    @DBRef
     @Field("user_id")
-    private User user;
+    private String userId;
 
     @NotBlank
     @Field("source_type")
@@ -42,17 +39,12 @@ public class FundingSource {
     @Field("created_at")
     private LocalDateTime createdAt;
 
-    // One-to-Many relationship with Transactions (stored as references)
-    @DBRef
-    @Field("transactions")
-    private List<Transaction> transactions;
-
     // Constructors
     public FundingSource() {
     }
 
-    public FundingSource(User user, String sourceType, String providerName, String maskedAccount, String status) {
-        this.user = user;
+    public FundingSource(String userId, String sourceType, String providerName, String maskedAccount, String status) {
+        this.userId = userId;
         this.sourceType = sourceType;
         this.providerName = providerName;
         this.maskedAccount = maskedAccount;
@@ -68,12 +60,12 @@ public class FundingSource {
         this.sourceId = sourceId;
     }
 
-    public User getUser() {
-        return user;
+    public String getUserId() {
+        return userId;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setUserId(String userId) {
+        this.userId = userId;
     }
 
     public String getSourceType() {
@@ -114,13 +106,5 @@ public class FundingSource {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public List<Transaction> getTransactions() {
-        return transactions;
-    }
-
-    public void setTransactions(List<Transaction> transactions) {
-        this.transactions = transactions;
     }
 }
