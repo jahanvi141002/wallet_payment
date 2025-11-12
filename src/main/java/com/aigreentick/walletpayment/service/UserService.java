@@ -24,28 +24,20 @@ public class UserService {
      */
     @Transactional
     public User registerUser(User user) {
-        // Check if email already exists
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new DuplicateResourceException("User with email " + user.getEmail() + " already exists");
         }
 
-        // Check if mobile number already exists
         if (userRepository.existsByMobileNumber(user.getMobileNumber())) {
             throw new DuplicateResourceException("User with mobile number " + user.getMobileNumber() + " already exists");
         }
 
-        // Set default KYC status if not provided
         if (user.getKycStatus() == null || user.getKycStatus().isEmpty()) {
             user.setKycStatus("PENDING");
         }
 
-        // Save user
         User savedUser = userRepository.save(user);
-
-        // Create wallet for the user
         walletService.createWallet(savedUser);
-
-        // Refresh user to get the updated walletId
         return userRepository.findById(savedUser.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + savedUser.getUserId()));
     }
@@ -91,7 +83,6 @@ public class UserService {
     public User updateUser(String userId, User updatedUser) {
         User user = getUserById(userId);
 
-        // Update fields if provided
         if (updatedUser.getFullName() != null) {
             user.setFullName(updatedUser.getFullName());
         }

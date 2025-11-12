@@ -12,7 +12,6 @@ import java.util.Optional;
 public interface SettlementRepository extends MongoRepository<Settlement, String> {
     List<Settlement> findByMerchantId(String merchantId);
     List<Settlement> findByMerchantIdAndStatus(String merchantId, String status);
-    List<Settlement> findBySettlementDateBetween(LocalDate start, LocalDate end);
     Optional<Settlement> findByMerchantIdAndSettlementDate(String merchantId, LocalDate settlementDate);
 }
 

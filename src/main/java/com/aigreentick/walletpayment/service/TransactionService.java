@@ -3,7 +3,6 @@ package com.aigreentick.walletpayment.service;
 import com.aigreentick.walletpayment.exception.InsufficientBalanceException;
 import com.aigreentick.walletpayment.exception.InvalidTransactionException;
 import com.aigreentick.walletpayment.exception.ResourceNotFoundException;
-import com.aigreentick.walletpayment.model.Merchant;
 import com.aigreentick.walletpayment.model.Transaction;
 import com.aigreentick.walletpayment.model.Wallet;
 import com.aigreentick.walletpayment.repository.TransactionRepository;
@@ -27,9 +26,6 @@ public class TransactionService {
     @Autowired
     private MerchantService merchantService;
 
-    @Autowired
-    private FundingSourceService fundingSourceService;
-
     private static final BigDecimal DEFAULT_GST_RATE = new BigDecimal("18.00"); // 18% GST
 
     /**
@@ -44,7 +40,6 @@ public class TransactionService {
             throw new InvalidTransactionException("Wallet is not active");
         }
 
-        // Calculate tax/GST
         BigDecimal[] taxCalculation = calculateTax(amount);
         BigDecimal taxableAmount = taxCalculation[0];
         BigDecimal gstAmount = taxCalculation[1];
@@ -68,7 +63,6 @@ public class TransactionService {
             transaction.setSourceId(sourceId);
         }
 
-        // Credit amount to wallet
         walletService.creditAmount(walletId, amount);
 
         return transactionRepository.save(transaction);
@@ -81,18 +75,16 @@ public class TransactionService {
     public Transaction debitTransaction(String walletId, String merchantId, BigDecimal amount,
                                        String paymentType, String referenceId, String narration) {
         Wallet wallet = walletService.getWalletById(walletId);
-        Merchant merchant = merchantService.getMerchantById(merchantId);
+        merchantService.getMerchantById(merchantId);
 
         if (!walletService.isWalletActive(wallet.getUserId())) {
             throw new InvalidTransactionException("Wallet is not active");
         }
 
-        // Check balance
         if (wallet.getBalance().compareTo(amount) < 0) {
             throw new InsufficientBalanceException("Insufficient balance. Available: " + wallet.getBalance() + ", Required: " + amount);
         }
 
-        // Calculate tax/GST
         BigDecimal[] taxCalculation = calculateTax(amount);
         BigDecimal taxableAmount = taxCalculation[0];
         BigDecimal gstAmount = taxCalculation[1];
@@ -113,7 +105,6 @@ public class TransactionService {
         transaction.setTaxAmount(taxAmount);
         transaction.setGstRate(DEFAULT_GST_RATE);
 
-        // Debit amount from wallet
         walletService.debitAmount(walletId, amount);
 
         return transactionRepository.save(transaction);
@@ -153,7 +144,6 @@ public class TransactionService {
         refundTransaction.setTaxAmount(originalTransaction.getTaxAmount());
         refundTransaction.setGstRate(originalTransaction.getGstRate());
 
-        // Credit amount back to wallet
         walletService.creditAmount(walletId, refundAmount);
 
         return transactionRepository.save(refundTransaction);
@@ -180,18 +170,15 @@ public class TransactionService {
             throw new InvalidTransactionException("Destination wallet is not active");
         }
 
-        // Check balance
         if (fromWallet.getBalance().compareTo(amount) < 0) {
             throw new InsufficientBalanceException("Insufficient balance. Available: " + fromWallet.getBalance() + ", Required: " + amount);
         }
 
-        // Calculate tax/GST
         BigDecimal[] taxCalculation = calculateTax(amount);
         BigDecimal taxableAmount = taxCalculation[0];
         BigDecimal gstAmount = taxCalculation[1];
         BigDecimal taxAmount = taxCalculation[2];
 
-        // Create debit transaction for sender
         Transaction debitTransaction = new Transaction();
         debitTransaction.setWalletId(fromWalletId);
         debitTransaction.setTransactionType("TRANSFER");
@@ -206,7 +193,6 @@ public class TransactionService {
         debitTransaction.setTaxAmount(taxAmount);
         debitTransaction.setGstRate(DEFAULT_GST_RATE);
 
-        // Create credit transaction for receiver
         Transaction creditTransaction = new Transaction();
         creditTransaction.setWalletId(toWalletId);
         creditTransaction.setTransactionType("TRANSFER");
@@ -221,12 +207,9 @@ public class TransactionService {
         creditTransaction.setTaxAmount(taxAmount);
         creditTransaction.setGstRate(DEFAULT_GST_RATE);
 
-        // Debit from sender wallet
         walletService.debitAmount(fromWalletId, amount);
-        // Credit to receiver wallet
         walletService.creditAmount(toWalletId, amount);
 
-        // Save both transactions
         transactionRepository.save(debitTransaction);
         return transactionRepository.save(creditTransaction);
     }
@@ -236,15 +219,11 @@ public class TransactionService {
      * Returns array: [taxableAmount, gstAmount, taxAmount]
      */
     private BigDecimal[] calculateTax(BigDecimal totalAmount) {
-        // Assuming totalAmount includes GST
-        // GST = (totalAmount * gstRate) / (100 + gstRate)
-        // Taxable Amount = totalAmount - GST
-        
         BigDecimal gstRate = DEFAULT_GST_RATE;
         BigDecimal divisor = BigDecimal.valueOf(100).add(gstRate);
         BigDecimal gstAmount = totalAmount.multiply(gstRate).divide(divisor, 2, RoundingMode.HALF_UP);
         BigDecimal taxableAmount = totalAmount.subtract(gstAmount);
-        BigDecimal taxAmount = gstAmount; // In India, GST is the tax
+        BigDecimal taxAmount = gstAmount;
 
         return new BigDecimal[]{taxableAmount, gstAmount, taxAmount};
     }
@@ -261,7 +240,7 @@ public class TransactionService {
      * Get all transactions for a wallet
      */
     public List<Transaction> getTransactionsByWalletId(String walletId) {
-        walletService.getWalletById(walletId); // Verify wallet exists
+        walletService.getWalletById(walletId);
         return transactionRepository.findByWalletId(walletId);
     }
 
@@ -269,7 +248,7 @@ public class TransactionService {
      * Get all transactions for a merchant
      */
     public List<Transaction> getTransactionsByMerchantId(String merchantId) {
-        merchantService.getMerchantById(merchantId); // Verify merchant exists
+        merchantService.getMerchantById(merchantId);
         return transactionRepository.findByMerchantId(merchantId);
     }
 
@@ -277,7 +256,7 @@ public class TransactionService {
      * Get transactions by status
      */
     public List<Transaction> getTransactionsByWalletIdAndStatus(String walletId, String status) {
-        walletService.getWalletById(walletId); // Verify wallet exists
+        walletService.getWalletById(walletId);
         return transactionRepository.findByWalletIdAndStatus(walletId, status);
     }
 

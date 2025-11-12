@@ -28,8 +28,7 @@ public class FundingSourceService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
         fundingSource.setUserId(userId);
-        
-        // Set default status if not provided
+
         if (fundingSource.getStatus() == null || fundingSource.getStatus().isEmpty()) {
             fundingSource.setStatus("ACTIVE");
         }

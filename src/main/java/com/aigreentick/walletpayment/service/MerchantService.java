@@ -21,14 +21,12 @@ public class MerchantService {
      */
     @Transactional
     public Merchant registerMerchant(Merchant merchant) {
-        // Check if UPI ID already exists
         if (merchant.getUpiId() != null && !merchant.getUpiId().isEmpty()) {
             if (merchantRepository.existsByUpiId(merchant.getUpiId())) {
                 throw new DuplicateResourceException("Merchant with UPI ID " + merchant.getUpiId() + " already exists");
             }
         }
 
-        // Set default KYC status if not provided
         if (merchant.getKycStatus() == null || merchant.getKycStatus().isEmpty()) {
             merchant.setKycStatus("PENDING");
         }
